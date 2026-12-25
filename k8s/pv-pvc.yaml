@@ -1,0 +1,31 @@
+# Storage for the input data, input logs, predictions and alerts
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: cicd-predictor-pv
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: manual
+  claimRef:
+    namespace: default
+    name: cicd-predictor-pvc
+  hostPath:
+    path: /data/cicd-predictor
+    type: DirectoryOrCreate
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: cicd-predictor-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: manual
+  volumeName: cicd-predictor-pv
+  resources:
+    requests:
+      storage: 1Gi

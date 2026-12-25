@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cicd-predictor
+  labels:
+    app: cicd-predictor
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cicd-predictor
+  template:
+    metadata:
+      labels:
+        app: cicd-predictor
+    spec:
+      # Copies the test data into the persistent volume on the first start
+      initContainers:
+        - name: copy-test-data
+          image: ummara11/cicd-predictor:v1
+          command: ["sh", "-c", "[ -f /input/data/cicd_build_test_data.csv ] || cp /app/sample/cicd_build_test_data.csv /input/data/"]
+          volumeMounts:
+            - name: storage
+              mountPath: /input/data
+              subPath: input
+      containers:
+        - name: cicd-predictor
+          image: ummara11/cicd-predictor:v1
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: storage
+              mountPath: /input/data
+              subPath: input
+            - name: storage
+              mountPath: /output
+              subPath: output
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: cicd-predictor-pvc
